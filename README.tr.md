@@ -7,12 +7,12 @@
 
 [English](README.md)
 
-WhatsApp Web'e çoklu hesap, sesi yazıya dökme, görevler ve sohbet kilidi ekleyen Chrome eklentisi. Yapay zekâ araçları kendi bilgisayarında çalışır.
+WhatsApp Web'e çoklu hesap, sesi yazıya dökme, görevler ve sohbet kilidi ekleyen Chrome eklentisi. Yapay zekâ araçları kendi bilgisayarında çalışır. Arayüz Türkçe ve İngilizcedir.
 
 <p>
-  <img src="docs/today.png" width="270" alt="Cevap bekleyen sohbetleri gösteren Bugün paneli">
-  <img src="docs/tasks.png" width="270" alt="Takvimli Görevler paneli">
-  <img src="docs/chat.png" width="270" alt="Notlar ve yapay zekâ araçları olan Sohbet paneli">
+  <img src="docs/today-tr.png" width="270" alt="Cevap bekleyen sohbetleri gösteren Bugün paneli">
+  <img src="docs/tasks-tr.png" width="270" alt="Takvimli Görevler paneli">
+  <img src="docs/chat-tr.png" width="270" alt="Notlar ve yapay zekâ araçları olan Sohbet paneli">
 </p>
 
 > WP LIFE bağımsız bir projedir; WhatsApp ya da Meta ile bağlantısı yoktur. WhatsApp dışarıdan eklentileri desteklemez, kullanmanın riski sana aittir.
@@ -27,12 +27,18 @@ WhatsApp Web'e çoklu hesap, sesi yazıya dökme, görevler ve sohbet kilidi ekl
 
 ## Kurulum
 
-1. Bu depoyu indir (**Code → Download ZIP**) ve klasöre çıkar.
+**Windows:** [Kurulum dosyasını indir](https://github.com/ruacoronal/wp-life/releases/latest/download/wp-life-install.cmd) ve çalıştır. Son sürümü kullanıcı klasörüne indirir, Chrome'u açar, yapıştıracaklarını kopyalar ve nereye basacağını söyler. Güncellemek için yeniden çalıştır. Dosya imzalı olmadığı için Windows uyarabilir; [içi kısa ve okunur](install.cmd).
+
+**Mac, Linux ya da elle:**
+
+1. [Zip dosyasını indir](https://github.com/ruacoronal/wp-life/releases/latest/download/wp-life.zip) ve silmeyeceğin bir klasöre çıkar.
 2. `chrome://extensions` sayfasını aç, **Geliştirici modu**'nu aç.
 3. **Paketlenmemiş öğe yükle**'ye bas ve içinde `manifest.json` olan klasörü seç.
-4. [web.whatsapp.com](https://web.whatsapp.com/) adresini aç. WP LIFE çubuğu üstte durur.
+4. web.whatsapp.com adresini aç. WP LIFE çubuğu üstte durur.
 
-Chrome 125 ya da üstü gerekir. Modeller ilk kullanımda, sen izin verince iner: ses için 564 MB, metin araçları için 3,1 GB. Metin araçları WebGPU destekleyen bir ekran kartı ister. Yoksa sesler daha küçük ve daha az doğru bir modelle (77 MB) yazıya dökülür.
+Chrome tek tıkla kuruluma yalnız Chrome Web Mağazası'ndan izin verir. WP LIFE henüz orada değil.
+
+Chrome 125 ya da üstü gerekir. Dil tarayıcını izler, **Ayarlar**'dan değişir. Modeller ilk kullanımda, sen izin verince iner: ses için 564 MB, metin araçları için 3,1 GB. Metin araçları WebGPU destekleyen bir ekran kartı ister. Yoksa sesler daha küçük ve daha az doğru bir modelle (77 MB) yazıya dökülür.
 
 ## Durum
 

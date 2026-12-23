@@ -7,12 +7,12 @@
 
 [Türkçe](README.tr.md)
 
-A Chrome extension that adds several accounts, voice notes to text, tasks and a chat lock to WhatsApp Web. The AI tools run on your own computer. The interface is in Turkish.
+A Chrome extension that adds several accounts, voice notes to text, tasks and a chat lock to WhatsApp Web. The AI tools run on your own computer. The interface is in English and Turkish.
 
 <p>
-  <img src="docs/today.png" width="270" alt="Today panel with chats waiting for a reply">
-  <img src="docs/tasks.png" width="270" alt="Tasks panel with a calendar">
-  <img src="docs/chat.png" width="270" alt="Chat panel with notes and AI tools">
+  <img src="docs/today-en.png" width="270" alt="Today panel with chats waiting for a reply">
+  <img src="docs/tasks-en.png" width="270" alt="Tasks panel with a calendar">
+  <img src="docs/chat-en.png" width="270" alt="Chat panel with notes and AI tools">
 </p>
 
 > WP LIFE is an independent project. It is not made by, or connected to, WhatsApp or Meta. WhatsApp does not support third-party extensions, so use it at your own risk. It has nothing to do with WordPress.
@@ -27,12 +27,18 @@ A Chrome extension that adds several accounts, voice notes to text, tasks and a 
 
 ## Install
 
-1. Download this repository (**Code → Download ZIP**) and unzip it.
+**Windows:** [download the installer](https://github.com/ruacoronal/wp-life/releases/latest/download/wp-life-install.cmd) and run it. It downloads the latest version to a folder in your user directory, opens Chrome, copies what you need to paste and tells you where to click. Run it again to update. The file is not signed, so Windows may warn you about it; it is [short and readable](install.cmd).
+
+**Mac, Linux or by hand:**
+
+1. [Download the zip](https://github.com/ruacoronal/wp-life/releases/latest/download/wp-life.zip) and unzip it to a folder you will keep.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and choose the folder that contains `manifest.json`.
-4. Open [web.whatsapp.com](https://web.whatsapp.com/). The WP LIFE bar is at the top.
+4. Open web.whatsapp.com. The WP LIFE bar is at the top.
 
-Chrome 125 or later is required. The AI models download on first use, after you agree: 564 MB for voice and 3.1 GB for the text tools. Text tools need a graphics card with WebGPU. Without one, voice notes use a smaller, less accurate model (77 MB).
+Chrome only allows one-click installs from the Chrome Web Store, and WP LIFE is not listed there yet.
+
+Chrome 125 or later is required. The language follows your browser and can be changed in **Settings**. The AI models download on first use, after you agree: 564 MB for voice and 3.1 GB for the text tools. Text tools need a graphics card with WebGPU. Without one, voice notes use a smaller, less accurate model (77 MB).
 
 ## Status
 

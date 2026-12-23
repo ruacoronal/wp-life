@@ -17,11 +17,13 @@ exports.ac = (profil, { sil = false, args = [], ...ek } = {}) => {
   });
 };
 // Eklentinin kendi sayfası: chrome.* API'lerine buradan erişilir.
-exports.eklentiSayfasi = async (b) => {
+// Testler makinenin diline bağlı kalmasın diye arayüz dili burada seçilir.
+exports.eklentiSayfasi = async (b, dil = 'tr') => {
   const s = await b.newPage();
   for (let i = 0; ; i++) {
     try { await s.goto(`chrome-extension://${KIMLIK}/motor/belge.html`); break; } catch (e) { if (i > 10) throw e; await s.waitForTimeout(500); }
   }
   for (let i = 0; i < 20 && !(await s.evaluate(async () => (await chrome.storage.local.get('ayar')).ayar)); i++) await s.waitForTimeout(250);
+  await s.evaluate(async (dil) => { const { ayar } = await chrome.storage.local.get('ayar'); await chrome.storage.local.set({ ayar: { ...ayar, dil } }); }, dil);
   return s;
 };

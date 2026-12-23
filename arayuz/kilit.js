@@ -1,7 +1,7 @@
 // Sohbet kilidi, ekran kilidi, sessiz saatler ve sohbet listesindeki sağ tık menüsü.
 (() => {
   'use strict';
-  const { h } = WC;
+  const { h, C } = WC;
   const kok = document.documentElement;
 
   // ---- Şifre: kendisi değil, tuzlanmış özeti saklanır ----
@@ -17,26 +17,26 @@
 
   // Şifre belirler ya da değiştirir. Belirlendiyse true döner.
   WC.sifreBelirle = () => new Promise((r) => {
-    const eski = WC.d.sifre ? sifreAlani('Şimdiki şifre') : null;
-    const s1 = sifreAlani('Yeni şifre');
-    const s2 = sifreAlani('Yeni şifre, tekrar');
+    const eski = WC.d.sifre ? sifreAlani(C('Şimdiki şifre')) : null;
+    const s1 = sifreAlani(C('Yeni şifre'));
+    const s2 = sifreAlani(C('Yeni şifre, tekrar'));
     const uyari = h('p', { class: 'uyari', role: 'alert' });
     WC.pencere((kapat) => {
       const kaydet = async () => {
-        if (eski && !(await dogruMu(eski.value))) { uyari.textContent = 'Şimdiki şifre yanlış.'; return; }
-        if (s1.value.length < 4) { uyari.textContent = 'En az dört karakter olsun.'; return; }
-        if (s1.value !== s2.value) { uyari.textContent = 'İki şifre aynı değil.'; return; }
+        if (eski && !(await dogruMu(eski.value))) { uyari.textContent = C('Şimdiki şifre yanlış.'); return; }
+        if (s1.value.length < 4) { uyari.textContent = C('En az dört karakter olsun.'); return; }
+        if (s1.value !== s2.value) { uyari.textContent = C('İki şifre aynı değil.'); return; }
         const tuz = crypto.getRandomValues(new Uint8Array(16));
         await WC.depo('sifre', 'yaz', { tuz: b64(tuz), ozet: await ozetle(s1.value, tuz) });
         kapat();
-        WC.tost('Şifre kaydedildi');
+        WC.tost(C('Şifre kaydedildi'));
         r(true);
       };
       s2.addEventListener('keydown', (e) => { if (e.key === 'Enter') kaydet(); });
       return [
-        h('h2', {}, WC.d.sifre ? 'Şifreyi değiştir' : 'Şifre belirle'), eski, s1, s2, uyari,
-        h('p', { class: 'soluk kucuk' }, 'Hem ekran hem sohbet kilidi bu şifreyle açılır. Unutursan geri getirilemez.'),
-        h('div', { class: 'dugmeler' }, WC.dugme('Kaydet', { class: 'd ana', onclick: WC.dene(kaydet) }), WC.dugme('Vazgeç', { onclick: () => { kapat(); r(false); } })),
+        h('h2', {}, WC.d.sifre ? C('Şifreyi değiştir') : C('Şifre belirle')), eski, s1, s2, uyari,
+        h('p', { class: 'soluk kucuk' }, C('Hem ekran hem sohbet kilidi bu şifreyle açılır. Unutursan geri getirilemez.')),
+        h('div', { class: 'dugmeler' }, WC.dugme(C('Kaydet'), { class: 'd ana', onclick: WC.dene(kaydet) }), WC.dugme(C('Vazgeç'), { onclick: () => { kapat(); r(false); } })),
       ];
     }, { kapanabilir: false });
   });
@@ -45,22 +45,22 @@
   let yanlis = 0;
   function sor(baslik, { ekran = false } = {}) {
     return new Promise((r) => {
-      const s = sifreAlani('Şifre');
+      const s = sifreAlani(C('Şifre'));
       const uyari = h('p', { class: 'uyari', role: 'alert' });
       WC.pencere((kapat) => {
         let bakiyor = false;
         const bak = async () => {
           if (bakiyor) return;
           bakiyor = true;
-          if (yanlis >= 5) { uyari.textContent = 'Biraz bekle'; await WC.bekle(Math.min(30, 2 ** (yanlis - 4)) * 1000); }
+          if (yanlis >= 5) { uyari.textContent = C('Biraz bekle'); await WC.bekle(Math.min(30, 2 ** (yanlis - 4)) * 1000); }
           if (await dogruMu(s.value)) { yanlis = 0; kapat(); r(true); return; }
           yanlis++;
-          uyari.textContent = 'Şifre yanlış.';
+          uyari.textContent = C('Şifre yanlış.');
           s.select();
           bakiyor = false;
         };
         s.addEventListener('keydown', (e) => { if (e.key === 'Enter') bak(); else if (e.key === 'Escape' && !ekran) { kapat(); r(false); } });
-        return [h('h2', {}, baslik), s, uyari, h('div', { class: 'dugmeler' }, WC.dugme('Aç', { class: 'd ana', onclick: bak }), ekran ? null : WC.dugme('Vazgeç', { onclick: () => { kapat(); r(false); } }))];
+        return [h('h2', {}, baslik), s, uyari, h('div', { class: 'dugmeler' }, WC.dugme(C('Aç'), { class: 'd ana', onclick: bak }), ekran ? null : WC.dugme(C('Vazgeç'), { onclick: () => { kapat(); r(false); } }))];
       }, { dolu: ekran, kapanabilir: false });
     });
   }
@@ -80,7 +80,7 @@
     ortuBak();
     WC.menuKapat();
     for (const p of WC.kok.querySelectorAll('.pencere-alt')) p.remove();
-    if (await sor('WhatsApp kilitli', { ekran: true })) { sonHareket = Date.now(); await WC.ayarla({ ekranKilitli: false }); }
+    if (await sor(C('WhatsApp kilitli'), { ekran: true })) { sonHareket = Date.now(); await WC.ayarla({ ekranKilitli: false }); }
   }
   WC.komut.kilitle = WC.dene(async () => {
     if (!WC.d.sifre && !(await WC.sifreBelirle())) return;
@@ -111,10 +111,10 @@
   WC.sohbetKilitle = async (sohbet, ad) => {
     if (!WC.d.sifre && !(await WC.sifreBelirle())) return;
     await WC.depo('kilitli', 'alan', { k: WC.anahtar(sohbet), v: { ad } });
-    WC.tost(`${ad} kilitlendi`);
+    WC.tost(C('{0} kilitlendi', ad));
   };
   WC.sohbetKilidiKaldir = async (sohbet) => {
-    if (acilan !== sohbet && !(await sor('Kilidi kaldır'))) return;
+    if (acilan !== sohbet && !(await sor(C('Kilidi kaldır')))) return;
     await WC.depo('kilitli', 'alan', { k: WC.anahtar(sohbet), v: null });
   };
   let soruluyor = false;
@@ -122,7 +122,7 @@
     if (soruluyor) return;
     soruluyor = true;
     try {
-      if (!(await sor('Bu sohbet kilitli'))) return;
+      if (!(await sor(C('Bu sohbet kilitli')))) return;
       acilan = sohbet;
       if (WC.etkin?.id !== sohbet) await WC.kopru('ac', { sohbet });
       ortuBak();
@@ -139,7 +139,7 @@
     ortu = null;
     if (!gerek) return;
     const k = document.querySelector('#main')?.getBoundingClientRect();
-    ortu = h('div', { class: 'ortu' }, WC.ikon('kilit'), h('div', {}, 'Bu sohbet kilitli'), WC.dugme('Şifreyle aç', { class: 'd ana', onclick: WC.dene(() => WC.kilitliAc(s)) }));
+    ortu = h('div', { class: 'ortu' }, WC.ikon('kilit'), h('div', {}, C('Bu sohbet kilitli')), WC.dugme(C('Şifreyle aç'), { class: 'd ana', onclick: WC.dene(() => WC.kilitliAc(s)) }));
     if (k) Object.assign(ortu.style, { left: `${k.left}px`, top: `${k.top}px`, width: `${k.width}px`, height: `${k.height}px` });
     WC.kok.append(ortu);
   }
@@ -163,17 +163,17 @@
     const id = s.getAttribute('data-wc-sohbet');
     const kilitli = WC.kilitliMi(id);
     if (WC.gizliMi(id)) { e.preventDefault(); e.stopImmediatePropagation(); }
-    const ad = WC.d.kilitli[WC.anahtar(id)]?.ad || s.querySelector('span[title]')?.getAttribute('title') || 'Sohbet';
+    const ad = WC.d.kilitli[WC.anahtar(id)]?.ad || s.querySelector('span[title]')?.getAttribute('title') || C('Sohbet');
     const ogeler = [
       kilitli
-        ? { ikon: 'kilitAcik', metin: 'Kilidi kaldır', is: () => WC.sohbetKilidiKaldir(id) }
-        : { ikon: 'kilit', metin: 'Sohbeti kilitle', is: () => WC.sohbetKilitle(id, ad) },
+        ? { ikon: 'kilitAcik', metin: C('Kilidi kaldır'), is: () => WC.sohbetKilidiKaldir(id) }
+        : { ikon: 'kilit', metin: C('Sohbeti kilitle'), is: () => WC.sohbetKilitle(id, ad) },
     ];
     if (!WC.gizliMi(id)) {
       ogeler.push(
-        { ikon: 'zil', metin: 'Cevap gelmezse hatırlat', is: () => WC.beklePenceresi(id, ad) },
-        { ikon: 'gorev', metin: 'Görev ekle', is: () => WC.gorevPenceresi({ metin: `${ad}: `, sohbet: id, sohbetAd: ad }) },
-        { ikon: 'sohbet', metin: 'Sohbet notları', is: async () => { await WC.kopru('ac', { sohbet: id }); WC.panelAc('sohbet'); } },
+        { ikon: 'zil', metin: C('Cevap gelmezse hatırlat'), is: () => WC.beklePenceresi(id, ad) },
+        { ikon: 'gorev', metin: C('Görev ekle'), is: () => WC.gorevPenceresi({ metin: `${ad}: `, sohbet: id, sohbetAd: ad }) },
+        { ikon: 'sohbet', metin: C('Sohbet notları'), is: async () => { await WC.kopru('ac', { sohbet: id }); WC.panelAc('sohbet'); } },
       );
     }
     WC.menu(e.clientX, e.clientY, ogeler, { solda: true });
@@ -182,19 +182,19 @@
   // ---- Cevap gelmezse hatırlat ----
   WC.beklePenceresi = (sohbet, ad) => {
     const kur = (t, kapat) => WC.dene(async () => {
-      await WC.depo('beklenen', 'ekle', { id: `${WC.hesap}|${sohbet}`, hesap: WC.hesap, sohbet, sohbetAd: WC.kilitliMi(sohbet) ? 'Kilitli sohbet' : ad, kurulus: Date.now(), t, bildirildi: false });
+      await WC.depo('beklenen', 'ekle', { id: `${WC.hesap}|${sohbet}`, hesap: WC.hesap, sohbet, sohbetAd: WC.kilitliMi(sohbet) ? C('Kilitli sohbet') : ad, kurulus: Date.now(), t, bildirildi: false });
       kapat();
-      WC.tost(`Cevap gelmezse ${WC.zaman(t)} hatırlatırım`);
+      WC.tost(C('Cevap gelmezse {0} hatırlatırım', WC.zaman(t)));
     });
     const yarin = new Date(); yarin.setDate(yarin.getDate() + 1); yarin.setHours(10, 0, 0, 0);
     WC.pencere((kapat) => [
-      h('h2', {}, `${ad} cevap vermezse`),
+      h('h2', {}, C('{0} cevap vermezse', ad)),
       h('div', { class: 'dugmeler' },
-        WC.dugme('2 saat sonra', { onclick: kur(Date.now() + 2 * 3600e3, kapat) }),
-        WC.dugme('Yarın 10:00', { onclick: kur(+yarin, kapat) }),
-        WC.dugme('3 gün sonra', { onclick: kur(Date.now() + 3 * 86400e3, kapat) })),
-      h('p', { class: 'soluk kucuk' }, 'Bu arada cevap gelirse hatırlatma kendiliğinden silinir.'),
-      h('div', { class: 'dugmeler' }, WC.dugme('Vazgeç', { onclick: kapat })),
+        WC.dugme(C('2 saat sonra'), { onclick: kur(Date.now() + 2 * 3600e3, kapat) }),
+        WC.dugme(C('Yarın {0}', WC.saat(yarin)), { onclick: kur(+yarin, kapat) }),
+        WC.dugme(C('3 gün sonra'), { onclick: kur(Date.now() + 3 * 86400e3, kapat) })),
+      h('p', { class: 'soluk kucuk' }, C('Bu arada cevap gelirse hatırlatma kendiliğinden silinir.')),
+      h('div', { class: 'dugmeler' }, WC.dugme(C('Vazgeç'), { onclick: kapat })),
     ]);
   };
   const cevapGeldi = (sohbet) => {
@@ -214,7 +214,7 @@
   function kuralYolla() {
     if (!WC.hazirMi) return;
     const kilitli = Object.entries(WC.d.kilitli).filter(([k]) => k.startsWith(`${WC.hesap}|`)).map(([k, v]) => [k.slice(WC.hesap.length + 1), v.ad]);
-    const k = { sessiz: WC.sessizMi(), istisna: WC.d.ayar.sessizIstisna || [], kilitli };
+    const k = { sessiz: WC.sessizMi(), istisna: WC.d.ayar.sessizIstisna || [], kilitli, yeniMesaj: C('Yeni mesaj') };
     const j = JSON.stringify(k);
     if (j !== sonKural) { sonKural = j; WC.kopru('kurallar', k).catch(() => { sonKural = ''; }); }
     // Sekmenin sesine yalnız sessiz saate girerken ve çıkarken dokunulur, kullanıcının kendi susturması ezilmez.
@@ -226,6 +226,7 @@
     ekranUygula();
     WC.izle('ayar', () => { ekranUygula(); kuralYolla(); });
     WC.izle('kilitli', () => { kuralYolla(); ortuBak(); });
+    WC.izle('dil', ortuBak);
     WC.olay('etkin', (e) => { if (acilan && e?.id !== acilan) acilan = null; ortuBak(); });
     WC.olay('mesaj', (m) => { if (!m.benden) cevapGeldi(m.sohbet); });
     WC.olay('hazir', async () => {

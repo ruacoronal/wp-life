@@ -1,7 +1,7 @@
 // Yazı kutusunun üstündeki şerit (Konuş, Düzelt, Çevir, Öner) ve "/" ile hızlı yanıtlar.
 (() => {
   'use strict';
-  const { h } = WC;
+  const { h, C } = WC;
   const kutu = () => document.querySelector('#main footer [contenteditable="true"]');
   WC.kutu = kutu;
   const kutuMetni = () => (kutu()?.innerText || '').replace(/\u200b/g, '').replace(/\n$/, '');
@@ -9,7 +9,7 @@
   // Metni yazı kutusuna koyar, asla göndermez. WhatsApp'ın düzenleyicisi (Lexical) yapıştırma olayını kendisi işler.
   WC.kutuyaYaz = async (metin, { degistir = false } = {}) => {
     const k = kutu();
-    if (!k) throw new Error('Önce bir sohbet aç');
+    if (!k) throw new Error(C('Önce bir sohbet aç'));
     k.focus();
     if (degistir) { document.execCommand('selectAll'); await WC.bekle(30); }
     const once = k.innerText;
@@ -24,7 +24,7 @@
   WC.doldur = (metin) => {
     const s = new Date();
     const ad = WC.etkin && !WC.etkin.grup && !/^[+\d]/.test(WC.etkin.ad) ? WC.etkin.ad.split(' ')[0] : '';
-    return metin.replaceAll('{ad}', ad).replaceAll('{tarih}', s.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' })).replaceAll('{saat}', WC.saat(s));
+    return metin.replace(/\{(?:ad|name)\}/g, () => ad).replace(/\{(?:tarih|date)\}/g, () => s.toLocaleDateString(globalThis.wcDil.yerel(), { day: 'numeric', month: 'long' })).replace(/\{(?:saat|time)\}/g, () => WC.saat(s));
   };
 
   // ---- Komutlar ----
@@ -32,7 +32,7 @@
   WC.komut.yaz = async ({ sohbet, metin }) => {
     await WC.kopru('ac', { sohbet });
     for (let i = 0; i < 40 && !(kutu() && WC.etkin?.id === sohbet); i++) await WC.bekle(100);
-    if (WC.etkin?.id !== sohbet) throw new Error('Sohbet açılamadı');
+    if (WC.etkin?.id !== sohbet) throw new Error(C('Sohbet açılamadı'));
     await WC.kutuyaYaz(metin);
   };
 
@@ -43,19 +43,19 @@
 
   function ciz() {
     if (!serit) return;
-    const d = (ikon, metin, is, baslik) => h('button', { type: 'button', title: baslik, disabled: !!isYapan || (!!kayit && metin !== 'Bitir'), onclick: WC.dene(is) }, WC.ikon(ikon), metin);
+    const d = (ikon, metin, is, baslik) => h('button', { type: 'button', title: baslik, disabled: !!isYapan || (!!kayit && metin !== C('Bitir')), onclick: WC.dene(is) }, WC.ikon(ikon), metin);
     serit.wcKok.replaceChildren(h('div', { class: 'yazi-serit' },
-      kayit ? h('button', { type: 'button', class: 'calisiyor', onclick: () => kayit.stop() }, WC.ikon('dur'), 'Bitir') : d('mikrofon', 'Konuş', konus, 'Söylediğini yazıya döker'),
-      d('duzelt', 'Düzelt', () => metinIsi('duzelt'), 'Yazım hatalarını düzeltir'),
-      d('dil', 'Çevir', () => metinIsi('cevir'), `${WC.d.ayar.ceviriDili || 'İngilizce'} diline çevirir`),
-      d('oner', 'Öner', () => WC.cevapOner(), 'Son mesaja cevap önerir'),
+      kayit ? h('button', { type: 'button', class: 'calisiyor', onclick: () => kayit.stop() }, WC.ikon('dur'), C('Bitir')) : d('mikrofon', C('Konuş'), konus, C('Söylediğini yazıya döker')),
+      d('duzelt', C('Düzelt'), () => metinIsi('duzelt'), C('Yazım hatalarını düzeltir')),
+      d('dil', C('Çevir'), () => metinIsi('cevir'), C('{0} diline çevirir', C(WC.hedefDil()))),
+      d('oner', C('Öner'), () => WC.cevapOner(), C('Son mesaja cevap önerir')),
       isYapan ? h('span', { class: 'soluk kucuk' }, isYapan.yazi) : null,
-      isYapan ? h('button', { type: 'button', onclick: () => isYapan?.durdur.abort() }, WC.ikon('kapat'), 'Durdur') : null));
+      isYapan ? h('button', { type: 'button', onclick: () => isYapan?.durdur.abort() }, WC.ikon('kapat'), C('Durdur')) : null));
   }
 
   async function calistir(is) {
     const durdur = new AbortController();
-    isYapan = { yazi: 'Hazırlanıyor', durdur };
+    isYapan = { yazi: C('Hazırlanıyor'), durdur };
     ciz();
     try {
       return await is({ iptal: durdur.signal, ilerleme: (m) => { if (isYapan) { isYapan.yazi = WC.yapay.ilerlemeMetni(m); ciz(); } } });
@@ -67,18 +67,18 @@
 
   async function metinIsi(ad) {
     const once = kutuMetni();
-    if (!once.trim()) throw new Error('Önce yazı kutusuna bir şey yaz');
+    if (!once.trim()) throw new Error(C('Önce yazı kutusuna bir şey yaz'));
     const sohbet = WC.etkin?.id;
-    const sonuc = await calistir((s) => (ad === 'cevir' ? WC.yapay.cevir(once, WC.d.ayar.ceviriDili || 'İngilizce', s) : WC.yapay.duzelt(once, s)));
+    const sonuc = await calistir((s) => (ad === 'cevir' ? WC.yapay.cevir(once, WC.hedefDil(), s) : WC.yapay.duzelt(once, s)));
     if (!sonuc) return;
     // Bu arada sohbet değiştiyse ya da yazı düzenlendiyse üstüne yazma.
-    if (WC.etkin?.id !== sohbet || kutuMetni() !== once) { await WC.kopyala(sonuc); WC.tost('Yazı değiştiği için sonuç panoya kopyalandı'); return; }
-    if (sonuc === once) { WC.tost('Düzeltilecek bir şey yok'); return; }
+    if (WC.etkin?.id !== sohbet || kutuMetni() !== once) { await WC.kopyala(sonuc); WC.tost(C('Yazı değiştiği için sonuç panoya kopyalandı')); return; }
+    if (sonuc === once) { WC.tost(C('Düzeltilecek bir şey yok')); return; }
     await WC.kutuyaYaz(sonuc, { degistir: true });
   }
 
   async function konus() {
-    const akis = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => { throw new Error('Mikrofon izni yok. Adres çubuğundaki simgeden izin ver.'); });
+    const akis = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => { throw new Error(C('Mikrofon izni yok. Adres çubuğundaki simgeden izin ver.')); });
     const parca = [];
     const sohbet = WC.etkin?.id;
     const r = new MediaRecorder(akis);
@@ -91,8 +91,8 @@
       ciz();
       const metin = await calistir((s) => WC.yapay.dokum(new Blob(parca, { type: r.mimeType }), s));
       if (metin === null) return;
-      if (!metin) { WC.tost('Konuşma duyulmadı'); return; }
-      if (WC.etkin?.id !== sohbet) { await WC.kopyala(metin); WC.tost('Sohbet değiştiği için yazı panoya kopyalandı'); return; }
+      if (!metin) { WC.tost(C('Konuşma duyulmadı')); return; }
+      if (WC.etkin?.id !== sohbet) { await WC.kopyala(metin); WC.tost(C('Sohbet değiştiği için yazı panoya kopyalandı')); return; }
       await WC.kutuyaYaz(metin);
     });
     r.start();
@@ -114,8 +114,8 @@
   const menuKapat = () => { if (menu) { menu.remove(); menu = null; } };
   function hizliBak() {
     const m = /^\/([^\s/]*)$/.exec(kutuMetni().trim());
-    const q = m && m[1].toLocaleLowerCase('tr');
-    uyanlar = m ? WC.d.yanitlar.filter((y) => y.kisa.toLocaleLowerCase('tr').startsWith(q)).slice(0, 8) : [];
+    const q = m && WC.kucult(m[1]);
+    uyanlar = m ? WC.d.yanitlar.filter((y) => WC.kucult(y.kisa).startsWith(q)).slice(0, 8) : [];
     menuKapat();
     if (!uyanlar.length) return;
     sira = Math.min(sira, uyanlar.length - 1);

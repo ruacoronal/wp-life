@@ -2,6 +2,9 @@
 (() => {
   'use strict';
   const WC = (globalThis.WC = {});
+  const { wcDil } = globalThis;
+  const { c: C } = wcDil;
+  WC.C = C;
 
   // Sayfa tarafıyla (izole-sayfa.js) aynı kural.
   const p = new URLSearchParams(location.search).get('wc');
@@ -12,11 +15,11 @@
   let koptu = false;
   WC.arka = async (tur, veri = {}) => {
     if (!chrome.runtime?.id) {
-      if (!koptu) { koptu = true; WC.tost('Eklenti yenilendi. Devam etmek için bu sayfayı da yenile.', 12000); }
-      throw new Error('Eklenti yenilendi, sayfayı da yenile.');
+      if (!koptu) { koptu = true; WC.tost(C('Eklenti yenilendi. Devam etmek için bu sayfayı da yenile.'), 12000); }
+      throw new Error(C('Eklenti yenilendi, sayfayı da yenile.'));
     }
     const c = await chrome.runtime.sendMessage({ hedef: 'arka', tur, ...veri });
-    if (c?.hata) throw new Error(c.hata);
+    if (c?.hata) throw new Error(wcDil.hata(c.hata));
     return c?.sonuc;
   };
 
@@ -31,9 +34,10 @@
   chrome.storage.onChanged.addListener((d, alan) => {
     if (alan !== 'local') return;
     for (const [k, { newValue }] of Object.entries(d)) WC.d[k] = yeniGelen[k] = newValue ?? BOS[k];
-    for (const k of Object.keys(d)) for (const fn of izleyen.get(k) || []) fn(WC.d[k]);
+    const dilDegisti = 'ayar' in d && wcDil.sec(WC.d.ayar.dil);
+    for (const k of [...Object.keys(d), ...(dilDegisti ? ['dil'] : [])]) for (const fn of izleyen.get(k) || []) fn(WC.d[k]);
   });
-  const depoHazir = chrome.storage.local.get(null).then((v) => { Object.assign(WC.d, v, yeniGelen); });
+  const depoHazir = chrome.storage.local.get(null).then((v) => { Object.assign(WC.d, v, yeniGelen); wcDil.sec(WC.d.ayar.dil); });
 
   WC.anahtar = (sohbet, hesap = WC.hesap) => `${hesap}|${sohbet}`;
 
@@ -43,7 +47,7 @@
   const olaylar = new Map();
   WC.kopru = (is, veri = {}, sure = 30000) => new Promise((tamam, hata) => {
     const n = ++no;
-    const z = setTimeout(() => { bekleyen.delete(n); hata(new Error('WhatsApp yanıt vermedi')); }, sure);
+    const z = setTimeout(() => { bekleyen.delete(n); hata(new Error(C('WhatsApp yanıt vermedi'))); }, sure);
     bekleyen.set(n, { tamam, hata, z });
     window.postMessage({ wc: 'istek', no: n, is, veri }, location.origin);
   });
@@ -55,7 +59,7 @@
       const b = bekleyen.get(m.no);
       bekleyen.delete(m.no);
       clearTimeout(b.z);
-      if (m.hata) b.hata(new Error(m.hata)); else b.tamam(m.sonuc);
+      if (m.hata) b.hata(new Error(wcDil.hata(m.hata))); else b.tamam(m.sonuc);
     } else if (m.wc === 'olay') {
       if (m.ad === 'etkin') WC.etkin = m.veri;
       if (m.ad === 'hazir') WC.hazirMi = true;
@@ -120,7 +124,7 @@
   };
   // Hata olursa sessizce yutmaz, kullanıcıya gösterir.
   WC.dene = (fn) => async (...a) => {
-    try { return await fn(...a); } catch (h) { console.warn('[WP LIFE]', h); WC.tost(h.message || 'Bir şey ters gitti.'); return undefined; }
+    try { return await fn(...a); } catch (h) { console.warn('[WP LIFE]', h); WC.tost(h.message || C('Bir şey ters gitti.')); return undefined; }
   };
 
   // Menü: ogeler = [{ ikon, metin, is }]
@@ -156,18 +160,23 @@
   // ---- Yardımcılar ----
   WC.kimlik = () => crypto.randomUUID();
   WC.bekle = (ms) => new Promise((r) => { setTimeout(r, ms); });
-  WC.saat = (t) => new Date(t).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  WC.saat = (t) => new Date(t).toLocaleTimeString(wcDil.yerel(), { hour: '2-digit', minute: '2-digit' });
   WC.zaman = (t, saatli = true) => {
     const d = new Date(t);
     const gun = (n) => { const g = new Date(); g.setDate(g.getDate() + n); return g.toDateString() === d.toDateString(); };
-    const ad = gun(0) ? 'bugün' : gun(1) ? 'yarın' : gun(-1) ? 'dün'
-      : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+    const ad = gun(0) ? C('bugün') : gun(1) ? C('yarın') : gun(-1) ? C('dün')
+      : d.toLocaleDateString(wcDil.yerel(), { day: 'numeric', month: 'long', weekday: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
     return saatli ? `${ad} ${WC.saat(t)}` : ad;
   };
   WC.gecen = (t) => {
     const dk = Math.max(1, Math.round((Date.now() - t) / 60e3));
-    return dk < 60 ? `${dk} dakika` : dk < 1440 ? `${Math.round(dk / 60)} saat` : `${Math.round(dk / 1440)} gün`;
+    return dk < 60 ? C('{0} dakika oldu', dk) : dk < 1440 ? C('{0} saat oldu', Math.round(dk / 60)) : C('{0} gün oldu', Math.round(dk / 1440));
   };
+  WC.kim = (m) => (m.benden ? C('Ben') : m.kim);
+  WC.kucult = (s) => (s || '').toLocaleLowerCase(wcDil.yerel());
+  // Okunan dil arayüz dilidir; yazılanı çevirirken Ayarlar'daki dil kullanılır.
+  WC.okumaDili = () => (wcDil.dil === 'tr' ? 'Türkçe' : 'İngilizce');
+  WC.hedefDil = () => WC.d.ayar.ceviriDili || (wcDil.dil === 'tr' ? 'İngilizce' : 'İspanyolca');
   // datetime-local alanı için yerel saatli metin
   WC.girdiZamani = (t) => { const d = new Date(t); return new Date(d - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16); };
   // WhatsApp'ın izin ilkesi panoya API ile yazmayı yasaklar; bu yüzden önce seçip kopyalama denenir.
@@ -178,7 +187,7 @@
     const oldu = document.execCommand('copy');
     e.remove();
     if (!oldu) await navigator.clipboard.writeText(metin);
-    WC.tost('Kopyalandı');
+    WC.tost(C('Kopyalandı'));
   };
   WC.gorevEkle = (g) => WC.depo('gorevler', 'ekle', { id: WC.kimlik(), hesap: WC.hesap, t: null, saatli: false, eklendi: Date.now(), ...g });
 

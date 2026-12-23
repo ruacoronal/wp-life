@@ -22,7 +22,7 @@ export function indiriciKur({ getir = (...a) => fetch(...a), parcaBoyu = PARCA, 
     }
   }
   function hataVer(r) {
-    const h = new Error(`Model sunucusu ${r.status} döndürdü`);
+    const h = new Error(`Model sunucusu hata verdi. [${r.status}]`);
     h.kalici = r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429;
     throw h;
   }
@@ -86,7 +86,7 @@ export function indiriciKur({ getir = (...a) => fetch(...a), parcaBoyu = PARCA, 
         } catch (h) { hata ??= h; }
       }
     }));
-    if (hata) throw new Error(`İndirme yarıda kaldı (${hata.message}). Tekrar denersen kaldığı yerden sürer.`);
+    if (hata) throw new Error(`İndirme yarıda kaldı. Tekrar denersen kaldığı yerden sürer. [${hata.message.replace(/[[\]]/g, '')}]`);
     bilgi.tamam = true;
     await c.put(bilgiAdresi(url), Response.json(bilgi));
     return birlestir(c, url, bilgi);

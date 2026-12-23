@@ -1,7 +1,7 @@
 // Mesajların üstündeki araçlar: sesin altında "Yazıya dök", mesajın yanında artı menüsü.
 (() => {
   'use strict';
-  const { h } = WC;
+  const { h, C } = WC;
   const calisan = new Map(); // mesaj kimliği -> { yazi, durdur }
 
   const mesajKimligi = (el) => el.getAttribute('data-id');
@@ -26,23 +26,23 @@
     if (is) {
       k.replaceChildren(h('div', { class: 'dokum' },
         is.metin ? h('div', { class: 'metin' }, is.metin) : null,
-        h('div', { class: 'alt' }, h('span', { class: 'soluk' }, is.yazi), h('button', { type: 'button', class: 'bag', onclick: () => is.durdur.abort() }, 'Durdur'))));
+        h('div', { class: 'alt' }, h('span', { class: 'soluk' }, is.yazi), h('button', { type: 'button', class: 'bag', onclick: () => is.durdur.abort() }, C('Durdur')))));
     } else if (kayit) {
       k.replaceChildren(h('div', { class: 'dokum' },
-        h('div', { class: kayit.metin ? 'metin' : 'metin soluk' }, kayit.metin || 'Bu seste konuşma bulunamadı.'),
+        h('div', { class: kayit.metin ? 'metin' : 'metin soluk' }, kayit.metin || C('Bu seste konuşma bulunamadı.')),
         h('div', { class: 'alt' },
-          kayit.metin ? h('button', { type: 'button', class: 'bag', onclick: WC.dene(() => WC.kopyala(kayit.metin)) }, 'Kopyala') : null,
-          kayit.metin ? h('button', { type: 'button', class: 'bag', onclick: WC.dene(() => goreveCevir(kayit.metin, id)) }, 'Görev yap') : null,
-          h('button', { type: 'button', class: 'bag', onclick: () => dok(id) }, 'Yeniden dök'))));
+          kayit.metin ? h('button', { type: 'button', class: 'bag', onclick: WC.dene(() => WC.kopyala(kayit.metin)) }, C('Kopyala')) : null,
+          kayit.metin ? h('button', { type: 'button', class: 'bag', onclick: WC.dene(() => goreveCevir(kayit.metin, id)) }, C('Görev yap')) : null,
+          h('button', { type: 'button', class: 'bag', onclick: () => dok(id) }, C('Yeniden dök')))));
     } else {
-      k.replaceChildren(h('div', { class: 'dokum' }, h('div', { class: 'alt' }, h('button', { type: 'button', class: 'bag', onclick: () => dok(id) }, 'Yazıya dök'))));
+      k.replaceChildren(h('div', { class: 'dokum' }, h('div', { class: 'alt' }, h('button', { type: 'button', class: 'bag', onclick: () => dok(id) }, C('Yazıya dök')))));
     }
   }
   const tazele = (id) => { for (const e of document.querySelectorAll('#main .wc-dokum')) if (!id || e.wcId === id) dokumCiz(e, e.wcId); };
 
   async function dok(id) {
     if (calisan.has(id)) return;
-    const is = { yazi: 'Ses alınıyor', metin: '', durdur: new AbortController() };
+    const is = { yazi: C('Ses alınıyor'), metin: '', durdur: new AbortController() };
     calisan.set(id, is);
     tazele(id);
     try {
@@ -65,23 +65,23 @@
   WC.gorevPenceresi = (g) => {
     const bulunan = globalThis.wcTarihBul(g.metin, Date.now());
     WC.pencere((kapat) => {
-      const metin = h('textarea', { class: 'alan', value: g.metin, 'aria-label': 'Görev' });
-      const zaman = h('input', { class: 'alan', type: 'datetime-local', value: bulunan ? WC.girdiZamani(bulunan.t) : '', 'aria-label': 'Ne zaman' });
+      const metin = h('textarea', { class: 'alan', value: g.metin, 'aria-label': C('Görev') });
+      const zaman = h('input', { class: 'alan', type: 'datetime-local', value: bulunan ? WC.girdiZamani(bulunan.t) : '', 'aria-label': C('Ne zaman') });
       return [
-        h('h2', {}, 'Görev ekle'), metin, zaman,
-        h('p', { class: 'soluk kucuk' }, bulunan ? 'Tarihi mesajdan aldım, istersen değiştir.' : 'Tarih boş kalabilir. Doluysa o saatte bildirim gelir.'),
+        h('h2', {}, C('Görev ekle')), metin, zaman,
+        h('p', { class: 'soluk kucuk' }, bulunan ? C('Tarihi mesajdan aldım, istersen değiştir.') : C('Tarih boş kalabilir. Doluysa o saatte bildirim gelir.')),
         h('div', { class: 'dugmeler' },
-          WC.dugme('Kaydet', {
+          WC.dugme(C('Kaydet'), {
             class: 'd ana',
             onclick: WC.dene(async () => {
               const t = zaman.value ? new Date(zaman.value).getTime() : null;
               if (!metin.value.trim()) return;
               await WC.gorevEkle({ ...g, metin: metin.value.trim(), t, saatli: !!t });
               kapat();
-              WC.tost(t ? `Eklendi, ${WC.zaman(t)}` : 'Görev eklendi');
+              WC.tost(t ? C('Eklendi, {0}', WC.zaman(t)) : C('Görev eklendi'));
             }),
           }),
-          WC.dugme('Vazgeç', { onclick: kapat })),
+          WC.dugme(C('Vazgeç'), { onclick: kapat })),
       ];
     });
   };
@@ -89,8 +89,8 @@
   // ---- Sonuç penceresi (çeviri, öneri) ----
   WC.uretPenceresi = (baslik, calis, ciz) => {
     const durdur = new AbortController();
-    const govde = h('div', {}, h('p', { class: 'soluk' }, 'Hazırlanıyor'));
-    const kapat = WC.pencere((k) => [h('h2', {}, baslik), govde, h('div', { class: 'dugmeler' }, WC.dugme('Kapat', { onclick: () => { durdur.abort(); k(); } }))]);
+    const govde = h('div', {}, h('p', { class: 'soluk' }, C('Hazırlanıyor')));
+    const kapat = WC.pencere((k) => [h('h2', {}, baslik), govde, h('div', { class: 'dugmeler' }, WC.dugme(C('Kapat'), { onclick: () => { durdur.abort(); k(); } }))]);
     const yaz = (...x) => govde.replaceChildren(...x);
     calis({
       iptal: durdur.signal,
@@ -102,36 +102,28 @@
   function menuAc(el, x, y) {
     const id = mesajKimligi(el);
     const metinAl = async () => (await WC.kopru('mesaj', { id })).metin || dokumBul(id)?.metin || '';
-    const dil = WC.d.ayar.ceviriDili || 'İngilizce';
+    const cevir = (dil) => ({
+      ikon: 'dil', metin: dil === 'Türkçe' ? C('Türkçeye çevir') : C('{0} diline çevir', C(dil)),
+      is: async () => {
+        const m = await metinAl();
+        if (!m) throw new Error(C('Bu mesajda çevrilecek metin yok'));
+        WC.uretPenceresi(C('Çeviri'), (s) => WC.yapay.cevir(m, dil, s), (s) => [h('div', { class: 'sonuc' }, s), h('div', { class: 'dugmeler' }, WC.dugme(C('Kopyala'), { onclick: WC.dene(() => WC.kopyala(s)) }, 'kopyala'))]);
+      },
+    });
     WC.menu(x, y, [
-      { ikon: 'gorev', metin: 'Görev ekle', is: async () => goreveCevir((await metinAl()) || `${WC.etkin?.ad || 'Sohbet'} mesajına bak`, id) },
-      {
-        ikon: 'dil', metin: 'Türkçeye çevir',
-        is: async () => {
-          const m = await metinAl();
-          if (!m) throw new Error('Bu mesajda çevrilecek metin yok');
-          WC.uretPenceresi('Çeviri', (s) => WC.yapay.cevir(m, 'Türkçe', s), (s) => [h('div', { class: 'sonuc' }, s), h('div', { class: 'dugmeler' }, WC.dugme('Kopyala', { onclick: WC.dene(() => WC.kopyala(s)) }, 'kopyala'))]);
-        },
-      },
-      {
-        ikon: 'dil', metin: `${dil} diline çevir`,
-        is: async () => {
-          const m = await metinAl();
-          if (!m) throw new Error('Bu mesajda çevrilecek metin yok');
-          WC.uretPenceresi('Çeviri', (s) => WC.yapay.cevir(m, dil, s), (s) => [h('div', { class: 'sonuc' }, s), h('div', { class: 'dugmeler' }, WC.dugme('Kopyala', { onclick: WC.dene(() => WC.kopyala(s)) }, 'kopyala'))]);
-        },
-      },
-      { ikon: 'oner', metin: 'Cevap öner', is: () => WC.cevapOner(id) },
+      { ikon: 'gorev', metin: C('Görev ekle'), is: async () => goreveCevir((await metinAl()) || C('{0} mesajına bak', WC.etkin?.ad || C('Sohbet')), id) },
+      ...[...new Set([WC.okumaDili(), WC.hedefDil()])].map(cevir),
+      { ikon: 'oner', metin: C('Cevap öner'), is: () => WC.cevapOner(id) },
     ]);
   }
 
   // Seçilen öneri yalnız yazı kutusuna konur, gönderilmez.
   WC.cevapOner = async (id) => {
     const sohbet = WC.etkin?.id;
-    if (!sohbet) throw new Error('Önce bir sohbet aç');
+    if (!sohbet) throw new Error(C('Önce bir sohbet aç'));
     let l = await WC.kopru('mesajlar', { sohbet, sinir: 30 });
     if (id) { const i = l.findIndex((m) => m.id === id || m.id.includes(`_${id}`)); if (i >= 0) l = l.slice(0, i + 1); }
-    WC.uretPenceresi('Cevap önerileri', (s) => WC.yapay.oner(l.slice(-12), s), (s, kapat) => s.map((x) => h('button', {
+    WC.uretPenceresi(C('Cevap önerileri'), (s) => WC.yapay.oner(l.slice(-12), s), (s, kapat) => s.map((x) => h('button', {
       type: 'button', class: 'satir', onclick: () => { kapat(); WC.dene(() => WC.kutuyaYaz(x))(); },
     }, h('span', { class: 'ic' }, x))));
   };
@@ -154,7 +146,7 @@
   }
 
   WC.kur(() => {
-    const arti = h('button', { type: 'button', class: 'arti-dugme', title: 'Mesaj araçları', 'aria-label': 'Mesaj araçları', hidden: true }, WC.ikon('arti'));
+    const arti = h('button', { type: 'button', class: 'arti-dugme', title: C('Mesaj araçları'), 'aria-label': C('Mesaj araçları'), hidden: true }, WC.ikon('arti'));
     arti.style.display = 'none';
     WC.kok.append(arti);
     let uzerinde = null;
@@ -179,6 +171,7 @@
       .observe(document.querySelector('#app') || document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-id', 'data-wc-tur'] });
     WC.olay('hazir', sesleriIsle);
     WC.izle('dokumler', () => { tazele(); gizle(); });
+    WC.izle('dil', () => { tazele(); arti.title = C('Mesaj araçları'); arti.setAttribute('aria-label', arti.title); });
     WC.olay('etkin', gizle);
   });
 })();

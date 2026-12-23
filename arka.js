@@ -1,14 +1,18 @@
 // Arka plan: depo işlemleri, hesap sekmeleri, hatırlatmalar ve motor sayfası.
 'use strict';
+importScripts('arayuz/dil.js');
+const { wcDil } = self;
+const C = wcDil.c;
+const TR = wcDil.otomatik() === 'tr'; // ilk kurulumdaki varsayılanlar tarayıcının diline göre
 
 const ADRES = 'https://web.whatsapp.com/';
 const VARSAYILAN = {
-  hesaplar: [{ id: '', ad: 'Hesap 1' }],
+  hesaplar: [{ id: '', ad: C('Hesap {0}', 1) }],
   gorevler: [], yanitlar: [], zamanli: [], beklenen: [],
   kartlar: {}, dokumler: {}, kilitli: {}, sifre: null,
   ayar: {
     gizlilik: false, sessizAcik: false, sessizBas: '20:00', sessizSon: '08:00', sessizIstisna: [],
-    sabahOzeti: false, sabahSaati: '09:00', kilitDakika: 0, sesDili: 'turkish', ceviriDili: 'İngilizce', kisayollar: true,
+    sabahOzeti: false, sabahSaati: '09:00', kilitDakika: 0, dil: '', sesDili: TR ? 'turkish' : '', ceviriDili: TR ? 'İngilizce' : 'İspanyolca', kisayollar: true,
   },
 };
 
@@ -117,24 +121,25 @@ const SIMGE = () => chrome.runtime.getURL('simgeler/128.png');
 const bildir = (id, title, message, buttons = []) => chrome.notifications.create(id, {
   type: 'basic', iconUrl: SIMGE(), title, message, buttons, requireInteraction: true, priority: 2,
 });
-const saatMetni = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const saatMetni = (t) => new Date(t).toLocaleString(wcDil.yerel(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 
 async function denetle(simdi = Date.now()) {
+  wcDil.sec((await oku('ayar')).dil);
   for (const g of await oku('gorevler')) {
     if (g.bitti || !g.t || g.t > simdi || g.bildirildi === g.t) continue;
     await depo('gorevler', 'ekle', { id: g.id, bildirildi: g.t });
     await bildir(`gorev:${g.id}`, g.metin, g.sohbetAd ? `${g.sohbetAd}, ${saatMetni(g.t)}` : saatMetni(g.t),
-      [{ title: 'Tamamlandı' }, { title: '1 saat ertele' }]);
+      [{ title: C('Tamamlandı') }, { title: C('1 saat ertele') }]);
   }
   for (const z of await oku('zamanli')) {
     if (z.t > simdi || z.bildirildi) continue;
     await depo('zamanli', 'ekle', { id: z.id, bildirildi: true });
-    await bildir(`zamanli:${z.id}`, `${z.sohbetAd} için mesajın hazır`, z.metin.slice(0, 200), [{ title: 'Sohbette aç' }, { title: 'Vazgeç' }]);
+    await bildir(`zamanli:${z.id}`, C('{0} için mesajın hazır', z.sohbetAd), z.metin.slice(0, 200), [{ title: C('Sohbette aç') }, { title: C('Vazgeç') }]);
   }
   for (const b of await oku('beklenen')) {
     if (b.t > simdi || b.bildirildi) continue;
     await depo('beklenen', 'ekle', { id: b.id, bildirildi: true });
-    await bildir(`beklenen:${b.id}`, `${b.sohbetAd} hâlâ cevap vermedi`, `${saatMetni(b.kurulus)} tarihinden beri bekliyorsun.`, [{ title: 'Sohbeti aç' }]);
+    await bildir(`beklenen:${b.id}`, C('{0} hâlâ cevap vermedi', b.sohbetAd), C('{0} tarihinden beri bekliyorsun.', saatMetni(b.kurulus)), [{ title: C('Sohbeti aç') }]);
   }
   const ayar = { ...VARSAYILAN.ayar, ...(await oku('ayar')) };
   if (ayar.sabahOzeti) {
@@ -147,8 +152,8 @@ async function denetle(simdi = Date.now()) {
       const son = new Date(simdi).setHours(23, 59, 59, 999);
       const isler = (await oku('gorevler')).filter((g) => !g.bitti && g.t && g.t <= son);
       const bekleyen = (await hepsineSor('bekleyenler')).flatMap((x) => x.sonuc);
-      const parca = [isler.length ? `${isler.length} görev` : '', bekleyen.length ? `${bekleyen.length} cevap bekleyen sohbet` : ''].filter(Boolean);
-      if (parca.length) await bildir('ozet', 'Günaydın', `Bugün ${parca.join(' ve ')} var.`, [{ title: 'Göster' }]);
+      const parca = [isler.length ? C('{0} görev', isler.length) : '', bekleyen.length ? C('{0} cevap bekleyen sohbet', bekleyen.length) : ''].filter(Boolean);
+      if (parca.length) await bildir('ozet', C('Günaydın'), C('Bugün {0} var.', parca.length > 1 ? C('{0} ve {1}', ...parca) : parca[0]), [{ title: C('Göster') }]);
     }
   }
 }
@@ -193,7 +198,7 @@ const ISTEKLER = {
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 8);
     await sirala(async () => {
       const l = await oku('hesaplar');
-      await chrome.storage.local.set({ hesaplar: [...l, { id, ad: `Hesap ${l.length + 1}` }] });
+      await chrome.storage.local.set({ hesaplar: [...l, { id, ad: C('Hesap {0}', l.length + 1) }] });
     });
     await hesapAc(id);
   },

@@ -7,7 +7,7 @@
   };
   const gerekli = (ad) => {
     const m = modul(ad);
-    if (!m) throw new Error(`WhatsApp değişmiş olabilir (${ad} bulunamadı).`);
+    if (!m) throw new Error(`WhatsApp değişmiş olabilir. [${ad}]`);
     return m;
   };
   const kol = () => gerekli('WAWebCollections');
@@ -134,12 +134,12 @@
 
   // ---- Bildirim kuralları: sessiz saatler ve kilitli sohbetler ----
   // kilitli: sohbet kimliği -> ad
-  const kural = { sessiz: false, istisna: [], kilitli: new Map() };
+  const kural = { sessiz: false, istisna: [], kilitli: new Map(), yeniMesaj: 'WhatsApp' };
   const bildirimSuz = (baslik, secenek = {}) => {
     const ad = String(baslik);
     if (kural.sessiz && !kural.istisna.some((x) => x === ad)) return null;
     const kilitli = [...kural.kilitli].some(([id, a]) => a === ad || (secenek.tag && String(secenek.tag).includes(id)));
-    if (kilitli) return ['WhatsApp', { ...secenek, body: 'Yeni mesaj', icon: undefined, image: undefined }];
+    if (kilitli) return ['WhatsApp', { ...secenek, body: kural.yeniMesaj, icon: undefined, image: undefined }];
     return [baslik, secenek];
   };
   if (window.Notification) {

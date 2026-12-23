@@ -246,6 +246,39 @@ const cikti = (ad) => path.join(__dirname, 'cikti', ad);
   bak('ikinci hesapta kilit ayrı', (await s2.locator('[data-wc-kilitli]').count()) === 0);
   bak('iki hesabın sayısı görünüyor', (await s2.locator('.hesap .sayi').count()) === 2);
 
+  // ---- Dil: sayfa yenilenmeden değişir ----
+  await s.bringToFront();
+  await satir('Can').click();
+  await s.locator('.yazi-serit').waitFor();
+  await P.getByRole('tab', { name: 'Ayarlar' }).click();
+  await P.getByLabel('Arayüz dili').selectOption('en');
+  await P.getByRole('heading', { name: 'Settings' }).waitFor({ timeout: 5000 });
+  bak('dil yenilemeden değişiyor', /Quiet hours/.test(await P.innerText()) && (await s.getByRole('button', { name: 'Tools (Alt+B)' }).count()) === 1);
+  bak('yazı şeridi ve ses düğmesi İngilizce', /Dictate[\s\S]*Fix[\s\S]*Translate[\s\S]*Suggest/.test(await s.locator('.yazi-serit').innerText().catch(() => '')), await s.locator('.yazi-serit').innerText().catch(() => 'şerit yok'));
+  await s.waitForTimeout(1200);
+  const TURKCE = /[çğışöüÇĞİŞÖÜ]/;
+  const kalan = async () => (await s.evaluate(() => { const l = []; const gez = (k) => { for (const e of k.querySelectorAll('*')) { if (e.shadowRoot) gez(e.shadowRoot); for (const a of ['title', 'aria-label', 'placeholder']) if (e.getAttribute?.(a)) l.push(e.getAttribute(a)); for (const n of e.childNodes) if (n.nodeType === 3 && e.tagName !== 'STYLE') l.push(n.data); } }; for (const e of document.querySelectorAll('*')) if (e.shadowRoot) gez(e.shadowRoot); return l; })).filter((x) => TURKCE.test(x) && !/Ayşe|Çınar|Kişisel|İş|komşu|Türkçe|Ali’yi|Geçmiş|Elif|Can|Bahçeden|randevum/.test(x));
+  const artik = [];
+  for (const ad of ['Settings', 'Today', 'Tasks', 'This chat', 'Quick replies', 'Search']) { await P.getByRole('tab', { name: ad, exact: true }).click(); await s.waitForTimeout(500); artik.push(...(await kalan()).map((x) => `${ad}: ${x}`)); }
+  bak('İngilizcede Türkçe metin kalmıyor', !artik.length, artik.join(' | '));
+  await P.getByRole('tab', { name: 'Tasks', exact: true }).click();
+  await P.getByLabel('New task').fill('call Alex tomorrow at 9');
+  await P.getByLabel('New task').press('Enter');
+  await s.waitForTimeout(400);
+  const ing = (await depo('gorevler')).find((x) => /Alex/.test(x.metin));
+  const y9 = new Date(); y9.setDate(y9.getDate() + 1); y9.setHours(9, 0, 0, 0);
+  bak('İngilizce tarih okunuyor', ing?.t === +y9, JSON.stringify(ing));
+  await P.getByRole('tab', { name: 'Today', exact: true }).click();
+  await P.getByLabel('Phone number').fill('07700 900123');
+  await P.getByRole('button', { name: 'Open chat' }).click();
+  await s.getByText('Start with the country code').waitFor({ timeout: 3000 });
+  while (hatalar.some((x) => /country code/.test(x))) hatalar.splice(hatalar.findIndex((x) => /country code/.test(x)), 1); // beklenen uyarı
+  bak('ülke kodsuz numara İngilizcede açılmıyor', true);
+  await s.locator('#main [data-id]').last().hover();
+  await s.locator('.arti-dugme').click();
+  bak('mesaj menüsü İngilizce', /Add task\s+Translate to English\s+Suggest a reply/.test(await s.locator('.menu').innerText()), await s.locator('.menu').innerText());
+  await s.keyboard.press('Escape');
+
   bak('sayfada hata yok', hatalar.length === 0, hatalar.join('\n'));
   console.log(kotu() ? `${kotu()} KALDI` : 'HEPSİ GEÇTİ');
   await b.close();
