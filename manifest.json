@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "WP LIFE",
+  "version": "6.1.0",
+  "description": "WhatsApp Web'de birden fazla hesap, sesi yazıya dökme, görevler ve sohbet kilidi. Her şey bu bilgisayarda çalışır.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1IaStuAq21mq0BTyrAjVU4qppWF2+J2awWb7x8WPDmA78q0CaISKyro78LCFYfhcNQ6drkFyFIY4eqUUtemaJguJymsFGsZ2hem4gcJpcW7JmvD2F4hgObtH47HIuSKDXDC/LtORwwISmxxxXgwaHx6oH+zfZ7QVRb4VJ/HPIcebxnL8GTA7IauZSAAiCUCC8bdjrLjd80ZzEIWPgjz3VVyuyNIxkL0XMBcOSYSwsfK3PW4T8MI/sbeUoiBj2Jmz8AhtIMaz+lCdS1rmtJrFLbWsxmkaOnhRmcOYNrB+wqTyqLCVEp5yrPxoTViul+Hk9EsBkStZ44pxU1NiWikcHwIDAQAB",
+  "minimum_chrome_version": "125",
+  "permissions": ["storage", "unlimitedStorage", "alarms", "notifications", "offscreen"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "background": { "service_worker": "arka.js" },
+  "icons": { "16": "simgeler/16.png", "48": "simgeler/48.png", "128": "simgeler/128.png" },
+  "action": { "default_title": "WP LIFE: WhatsApp'ı aç" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["cekirdek/izole-cekirdek.js", "cekirdek/izole-sayfa.js", "cekirdek/kopru.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "css": ["arayuz/sayfa.css"],
+      "js": [
+        "arayuz/tarih.js", "arayuz/ikonlar.js", "arayuz/stil.js", "arayuz/ortak.js", "arayuz/cubuk.js",
+        "arayuz/yapay.js", "arayuz/mesaj.js", "arayuz/yazi.js", "arayuz/kilit.js", "arayuz/panel.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["cekirdek/izole-cekirdek.js", "cekirdek/isci-modul.js"], "matches": ["https://web.whatsapp.com/*"] }
+  ]
+}

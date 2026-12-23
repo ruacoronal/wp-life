@@ -1,0 +1,24 @@
+{
+  "name": "wp-life",
+  "version": "6.1.0",
+  "private": true,
+  "description": "Chrome extension for WhatsApp Web: several accounts, voice notes to text, tasks and chat lock, all on your own computer.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.2"
+  },
+  "scripts": {
+    "test": "node test/hepsi.js",
+    "test:live": "node test/canli.test.js",
+    "assets": "node scripts/uret.js",
+    "zip": "node scripts/paketle.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/rubik": "5.3.1",
+    "@fontsource-variable/unbounded": "5.3.1",
+    "@huggingface/transformers": "4.3.2",
+    "fontkit": "3.1.1",
+    "lucide-static": "1.95.0",
+    "playwright": "1.66.1"
+  }
+}

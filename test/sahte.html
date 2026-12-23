@@ -1,0 +1,99 @@
+<!doctype html>
+<html id="whatsapp-web" lang="tr"><head><meta charset="utf-8"><title>(3) WhatsApp</title>
+<style>
+  html, body { margin: 0; height: 100%; font: 14px "Segoe UI", sans-serif; background: #f0f2f5; }
+  body.dark { background: #161717; color: #ddd; }
+  #app { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; }
+  #side { width: 340px; background: #fff; border-right: 1px solid #ddd; height: 100%; overflow: auto; }
+  .dark #side, .dark #main header, .dark footer { background: #1f2020; }
+  [role=row] { position: relative; height: 68px; padding: 12px 14px; box-sizing: border-box; border-bottom: 1px solid #eee; cursor: pointer; }
+  #main { flex: 1; display: flex; flex-direction: column; background: #efeae2; min-width: 0; }
+  .dark #main { background: #0b0b0b; }
+  #main header { background: #fff; padding: 14px; }
+  .liste { flex: 1; overflow: auto; padding: 14px 60px; }
+  [data-id] { margin: 5px 0; display: flow-root; }
+  .message-in > div { float: left; background: #fff; } .message-out > div { float: right; background: #d9fdd3; }
+  .message-in > div, .message-out > div { border-radius: 8px; padding: 6px 9px; max-width: 65%; color: #111; }
+  footer { background: #fff; padding: 10px 14px; }
+  footer [contenteditable] { min-height: 22px; padding: 8px; border: 1px solid #ccc; border-radius: 8px; white-space: pre-wrap; }
+</style></head>
+<body><div id="app"><div id="side"><div id="pane-side"></div></div><div id="orta" style="flex:1;display:flex"></div></div>
+<script>
+// Oturumu açık WhatsApp'ın köprünün kullandığı kadar olan taklidi.
+const su = Math.floor(Date.now() / 1000);
+const wid = (s) => ({ _serialized: s, toString() { return s; } });
+class Koleksiyon {
+  constructor() { this.l = []; this.d = {}; }
+  getModelsArray() { return this.l; }
+  get(k) { const s = k?._serialized || k; return this.l.find((x) => x.id._serialized === s); }
+  on(ad, fn) { for (const a of ad.split(' ')) (this.d[a] ??= []).push(fn); }
+  cal(ad, v) { for (const f of this.d[ad] || []) f(v); }
+}
+const Chat = new Koleksiyon(); const Msg = new Koleksiyon();
+const etkin = { c: null };
+Chat.getActive = () => etkin.c;
+Msg.search = async (q) => ({ messages: Msg.l.filter((m) => (m.body || '').toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'))) });
+let sayac = 0;
+function mesaj(c, metin, { benden = false, t = su, type = 'chat', yeni = false, ...ek } = {}) {
+  const kod = `K${String(++sayac).padStart(4, '0')}`;
+  const m = { id: { _serialized: `${benden}_${c.id._serialized}_${kod}`, id: kod, fromMe: benden, remote: c.id }, t, type, body: metin, isNewMsg: yeni, senderObj: { formattedName: c.formattedTitle }, ...ek };
+  Msg.l.push(m); c.msgs.l.push(m); c.t = t;
+  if (yeni) { Msg.cal('add', m); if (!benden) c.unreadCount++; Chat.cal('change:unreadCount', c); liste(); if (etkin.c === c) sohbetCiz(c); }
+  return m;
+}
+function sohbet(id, ad, n = 0) { const c = { id: wid(id), formattedTitle: ad, unreadCount: n, msgs: new Koleksiyon(), t: su, archive: false, mute: { expiration: 0, isMuted: false } }; Chat.l.push(c); return c; }
+const ayse = sohbet('905321112233@c.us', 'Ayşe Yılmaz', 2);
+const can = sohbet('905334445566@c.us', 'Can Demir');
+const grup = sohbet('120363000000000001@g.us', 'Apartman', 5);
+const elif = sohbet('222333444555@lid', 'Elif');
+mesaj(ayse, 'Selam, nasılsın?', { t: su - 9000 });
+mesaj(ayse, 'İyiyim, sen?', { benden: true, t: su - 8900 });
+window.sesMesaji = mesaj(ayse, '', { t: su - 8000, type: 'ptt', mimetype: 'audio/wav', duration: '5' });
+mesaj(ayse, 'Yarın saat 9’da doktor randevum var, beni arar mısın?', { t: su - 7500 });
+mesaj(ayse, '/9j/4AAQKUCUKRESIM', { t: su - 7400, type: 'image', caption: 'Bahçeden' });
+mesaj(can, 'Tamam görüşürüz', { t: su - 3 * 86400, benden: true });
+mesaj(grup, 'Su kesintisi 14:00’e kadar', { t: su - 600 });
+mesaj(elif, 'Raporu gönderdim', { t: su - 2 * 86400 });
+mesaj(elif, '', { t: su - 2 * 86400, type: 'document', filename: 'rapor.pdf', mimetype: 'application/pdf', size: 12 });
+for (const m of Msg.l) if (['ptt', 'document'].includes(m.type)) Object.assign(m, {
+  mediaData: { mediaStage: 'RESOLVED' }, indirme: 0,
+  async downloadMedia() { this.indirme++; this.mediaObject = { filehash: 'h', mediaBlob: { forceToBlob: () => window.sahteSes && this.type === 'ptt' ? new Blob([window.sahteSes], { type: 'audio/wav' }) : new Blob(['pdf icerik']) } }; },
+});
+
+function liste() {
+  const p = document.querySelector('#pane-side'); p.replaceChildren();
+  for (const c of [...Chat.l].sort((a, b) => b.t - a.t)) {
+    const r = document.createElement('div'); r.setAttribute('role', 'row');
+    r.innerHTML = `<div><span title="${c.formattedTitle}">${c.formattedTitle}</span><div>${(c.msgs.l.at(-1)?.body || c.msgs.l.at(-1)?.type || '').slice(0, 40)}</div></div>`;
+    r.__reactFiber$x = { memoizedProps: {}, return: null, child: { memoizedProps: { chat: c }, child: null } };
+    r.addEventListener('click', () => { window.sayfayaUlasan = c.formattedTitle; Cmd.openChatBottom({ chat: c }); });
+    p.append(r);
+  }
+}
+function sohbetCiz(c) {
+  document.querySelector('#orta').innerHTML = `<div id="main"><header><span title="${c.formattedTitle}">${c.formattedTitle}</span></header><div class="liste"></div><footer><div contenteditable="true" role="textbox"></div></footer></div>`;
+  for (const m of c.msgs.l) {
+    const d = document.createElement('div'); d.setAttribute('data-id', m.id.id);
+    d.innerHTML = `<div class="message-${m.id.fromMe ? 'out' : 'in'}"><div>${m.type === 'ptt' ? '<span class="oynat">▶ 0:05</span>' : m.type === 'chat' ? m.body : m.caption || m.filename}</div></div>`;
+    document.querySelector('.liste').append(d);
+  }
+  // Lexical gibi: yapıştırmayı kendisi işler
+  document.querySelector('footer [contenteditable]').addEventListener('paste', (e) => {
+    e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain'));
+  });
+}
+const Cmd = {
+  async openChatBottom({ chat }) { etkin.c = chat; sohbetCiz(chat); },
+  async openChatAt({ chat, msgContext }) { window.gidilen = msgContext; etkin.c = chat; sohbetCiz(chat); },
+};
+const M = {
+  WAWebCollections: { Chat, Msg }, WAWebCmd: { Cmd }, WAWebWidFactory: { createWid: wid },
+  WAWebChatLoadMessages: { loadEarlierMsgs: async () => [] },
+  WAWebChatMessageSearch: { getSearchContext: async (c, id) => id._serialized },
+  WAWebFindChatAction: { findOrCreateLatestChat: async (w) => ({ chat: sohbet(w._serialized, `+${w._serialized.split('@')[0]}`) }) },
+  WAWebQueryExistsJob: { queryWidExists: async (w) => (w._serialized.startsWith('90500') ? null : { wid: w }) },
+};
+window.require = (ad) => { if (!M[ad]) throw new Error(`yok: ${ad}`); return M[ad]; };
+window.sahte = { mesaj, sohbet: { ayse, can, grup, elif }, liste };
+setTimeout(liste, 300);
+</script></body></html>

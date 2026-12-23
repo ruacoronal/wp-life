@@ -1,0 +1,22 @@
+/* WhatsApp sayfasına uygulanan kurallar: çubuğa yer açma, gizlilik modu, kilitli sohbetler. */
+html[data-wc-hazir] body #app { padding-top: 38px; box-sizing: border-box; }
+html[data-wc-panel] body #app { padding-right: 350px; }
+
+/* Ekran kilitliyken içerik yalnız örtülmez, hiç çizilmez. */
+html[data-wc-ekran-kilitli] body #app,
+html[data-wc-ekran-kilitli] body #app * { visibility: hidden !important; }
+
+html[data-wc-gizlilik] #pane-side [data-wc-sohbet],
+html[data-wc-gizlilik] #main header,
+html[data-wc-gizlilik] #main [data-id] { filter: blur(7px); transition: filter .12s; }
+html[data-wc-gizlilik] #pane-side [data-wc-sohbet]:hover,
+html[data-wc-gizlilik] #main header:hover,
+html[data-wc-gizlilik] #main [data-id]:hover { filter: none; }
+
+[data-wc-kilitli] > * { filter: blur(9px) saturate(.4) !important; opacity: .55; pointer-events: none; user-select: none; }
+[data-wc-kilitli]::after {
+  content: ""; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px; background: currentColor;
+  -webkit-mask: var(--wc-kilit) center / contain no-repeat; mask: var(--wc-kilit) center / contain no-repeat;
+}
+html[data-wc-ortu] #main > *,
+html[data-wc-ortu] #main > * * { visibility: hidden !important; }
