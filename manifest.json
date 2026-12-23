@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "default_locale": "en",
   "name": "WP LIFE",
-  "version": "6.2.0",
+  "version": "6.2.1",
   "description": "__MSG_aciklama__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1IaStuAq21mq0BTyrAjVU4qppWF2+J2awWb7x8WPDmA78q0CaISKyro78LCFYfhcNQ6drkFyFIY4eqUUtemaJguJymsFGsZ2hem4gcJpcW7JmvD2F4hgObtH47HIuSKDXDC/LtORwwISmxxxXgwaHx6oH+zfZ7QVRb4VJ/HPIcebxnL8GTA7IauZSAAiCUCC8bdjrLjd80ZzEIWPgjz3VVyuyNIxkL0XMBcOSYSwsfK3PW4T8MI/sbeUoiBj2Jmz8AhtIMaz+lCdS1rmtJrFLbWsxmkaOnhRmcOYNrB+wqTyqLCVEp5yrPxoTViul+Hk9EsBkStZ44pxU1NiWikcHwIDAQAB",
   "minimum_chrome_version": "125",
